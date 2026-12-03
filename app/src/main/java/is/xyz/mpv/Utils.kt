@@ -248,6 +248,24 @@ internal object Utils {
         return if (view.visibility == View.VISIBLE) 1 else 0
     }
 
+    /**
+     * Constructs a memory:// URL with an M3U playlist from the given entries
+     */
+    fun makeMemoryPlaylist(entries: Iterable<String>): String {
+        val lines = mutableListOf("memory://#EXTM3U")
+        val badChars = listOf("\r", "\n", "\u0000")
+        for (entry in entries) {
+            if (entry.isEmpty())
+                continue
+            if (entry.startsWith("#"))
+                throw IllegalArgumentException("Playlist entry cannot start with #")
+            if (entry.findAnyOf(badChars) != null)
+                throw IllegalArgumentException("Playlist entry contains illegal character")
+            lines += entry
+        }
+        return lines.joinToString("\n", "", "\n")
+    }
+
     class AudioMetadata {
         var mediaTitle: String? = null
             private set
@@ -290,13 +308,12 @@ internal object Utils {
             val albumEmpty = mediaAlbum.isNullOrEmpty()
             return when {
                 !artistEmpty && !albumEmpty -> "$mediaArtist / $mediaAlbum"
-                !artistEmpty -> mediaAlbum
-                !albumEmpty -> mediaArtist
+                !artistEmpty -> mediaArtist
+                !albumEmpty -> mediaAlbum
                 else -> null
             }
         }
     }
-
 
     /**
      * Helper class that keeps much more state than <code>AudioMetadata</code>, in order to facilitate
@@ -510,9 +527,9 @@ internal object Utils {
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val i = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             // yes, really
-            if (originalPadding == null)
-                originalPadding = Padding(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
-            val orig = originalPadding!!
+            val orig = originalPadding
+                ?: Padding(view.paddingLeft, view.paddingTop, view.paddingRight, view.paddingBottom)
+                    .also { originalPadding = it }
             view.setPadding(
                 orig.left + i.left,
                 orig.top + i.top,
@@ -529,7 +546,7 @@ internal object Utils {
     // FFmpeg/mpv could possibly read
     val MEDIA_EXTENSIONS = setOf(
             /* Playlist */
-            "cue", "m3u", "m3u8", "pls", "vlc",
+            "cue", "m3u", "m3u8", "pls", "strm", "vlc",
 
             /* Audio */
             "3ga", "3ga2", "a52", "aac", "ac3", "ac4", "adt", "adts", "aif", "aifc", "aiff", "alac",
