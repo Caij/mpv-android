@@ -1,74 +1,54 @@
 name: build
 
 on:
-  - workflow_dispatch
+  - push
+  - pull_request
 
 jobs:
   linux:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
-          java-version: '18'
+          java-version: '17'
           distribution: temurin
 
-#      - name: Export env vars
-#        run: buildscripts/include/ci.sh export >>$GITHUB_ENV
+      - name: Export env vars
+        run: buildscripts/include/ci.sh export >>$GITHUB_ENV
 
-#      - uses: actions/cache@v4
-#        with:
-#          path: gh-cache/
-#          key: "${{ env.CACHE_IDENTIFIER }}"
-#          enableCrossOsArchive: true
-##
-      - name: Install deps
+      - uses: actions/cache@v6
+        with:
+          path: gh-cache/
+          key: "${{ env.CACHE_IDENTIFIER }}"
+          enableCrossOsArchive: true
+
+      - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install nasm
-          sudo apt-get install autoconf pkgconf libtool ninja-build python3-pip gperf
+          sudo apt-get install autoconf pkgconf libtool ninja-build python3-pip gperf nasm
           sudo pip3 install meson
 
-#      - name: Download deps
-#        run: |
-#          mkdir -p "$CACHE_FOLDER"
-#          buildscripts/include/ci.sh install
-#        env:
-#          CACHE_MODE: "folder"
-#          CACHE_FOLDER: "${{ github.workspace }}/gh-cache"
-
-#      - name: Build
-#        run: |
-#          buildscripts/include/ci.sh build
-
-      - name: Download
+      - name: Download or build deps
         run: |
-          cd buildscripts
-          git config --global url."https://github.com/freetype/freetype.git".insteadOf "https://gitlab.freedesktop.org/freetype/freetype.git"
-          ./download.sh
+          mkdir -p "$CACHE_FOLDER"
+          buildscripts/include/ci.sh install
+        env:
+          CACHE_MODE: "folder"
+          CACHE_FOLDER: "${{ github.workspace }}/gh-cache"
 
-      - name: Build armv7a
+      - name: Build
         run: |
-          cd buildscripts
-          ./buildall.sh
+          buildscripts/include/ci.sh build
 
-      - name: Build armv64
-        run: |
-          cd buildscripts
-          ./buildall.sh --arch arm64
-
-      - name: Build x86
-        run: |
-          cd buildscripts
-          ./buildall.sh --arch x86
-
-      - name: Build x86
-        run: |
-          cd buildscripts
-          ./buildall.sh --arch x86_64
-#
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: mpv-android
-          path: |
-            app/src/main/libs
+          name: mpv-android-armeabi-v7a
+          path: app/build/outputs/apk/default/debug/app-default-armeabi-v7a-debug.apk
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mpv-android-arm64-v8a
+          path: app/build/outputs/apk/default/debug/app-default-arm64-v8a-debug.apk
+          archive: false
