@@ -22,7 +22,8 @@ cd _build$ndk_suffix
 ../configure \
 	--host=$ndk_triple --with-pic $asm_args \
 	--enable-static --disable-shared \
-	--disable-libunibreak --disable-fontconfig
+	--disable-libunibreak --disable-fontconfig \
+	--disable-require-system-font-provider
 
 make -j$cores
 make DESTDIR="$prefix_dir" install
