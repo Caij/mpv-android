@@ -32,93 +32,74 @@ args=(
 	--arch=${ndk_triple%%-*} --cpu=$cpu
 	--extra-cflags="-I$prefix_dir/include $cpuflags" --extra-ldflags="-L$prefix_dir/lib"
 
-	--enable-{jni,mediacodec,mbedtls,libdav1d,libxml2} --disable-vulkan
+	--enable-{jni,mbedtls} --disable-vulkan
 	--disable-static --enable-shared --enable-{gpl,version3}
+	--enable-small
 
 	# disable unneeded parts
-	--disable-{stripping,doc,programs}
-	# to keep the build lean we disable some feature quite aggressively:
-	# - muxers, encoders: mpv-android does not have any way to use these
-	# - devices: no practical use on Android
-	--disable-{muxers,encoders,devices}
-	# useful to taking screenshots
-	--enable-encoder=mjpeg,png
-	# useful for the `dump-cache` command
-	--enable-muxer=mov,matroska,mpegts
+	--disable-{stripping,doc,programs,debug}
+	--disable-{muxers,encoders,devices,avdevice,hwaccels,bsfs}
 
-  # 禁用流媒体协议
-  --disable-protocol=hls
-  --disable-protocol=pipe
-  --disable-protocol=rtmp*
-  --disable-protocol=rtmp
-  --disable-protocol=rtmpt
-  --disable-protocol=rtp
-  --disable-protocol=udp
-  --disable-protocol=mmsh
-  --disable-protocol=mmst
+	# 仅保留本地与 HTTP/HTTPS 音频流所需协议
+	--disable-protocols
+	--enable-protocol=file,http,https,httpproxy,tcp,tls,async,cache,crypto
 
-  --disable-decoders
-  --enable-decoder=aac*
-  --enable-decoder=ac3*
-  --enable-decoder=adpcm*
-  --enable-decoder=alac*
-  --enable-decoder=amr*
-  --enable-decoder=ape
-  --enable-decoder=cook
-  --enable-decoder=dca
-  --enable-decoder=dolby_e
-  --enable-decoder=eac3*
-  --enable-decoder=flac
-  --enable-decoder=mp1*
-  --enable-decoder=mp2*
-  --enable-decoder=mp3*
-  --enable-decoder=opus
-  --enable-decoder=pcm*
-  --enable-decoder=sonic
-  --enable-decoder=truehd
-  --enable-decoder=tta
-  --enable-decoder=vorbis
-  --enable-decoder=wma*
-  --enable-decoder=dsd*
-  # DFF may carry DST-compressed DSD streams, not only raw DSD.
-  --enable-decoder=dst
-  --enable-decoder=dca_ma
+	--disable-decoders
+	--enable-decoder=aac*
+	--enable-decoder=ac3*
+	--enable-decoder=adpcm*
+	--enable-decoder=alac*
+	--enable-decoder=amr*
+	--enable-decoder=ape
+	--enable-decoder=cook
+	--enable-decoder=dca
+	--enable-decoder=dolby_e
+	--enable-decoder=eac3*
+	--enable-decoder=flac
+	--enable-decoder=mlp
+	--enable-decoder=mp1*
+	--enable-decoder=mp2*
+	--enable-decoder=mp3*
+	--enable-decoder=opus
+	--enable-decoder=pcm*
+	--enable-decoder=sonic
+	--enable-decoder=truehd
+	--enable-decoder=tta
+	--enable-decoder=vorbis
+	--enable-decoder=wavpack
+	--enable-decoder=wma*
+	--enable-decoder=dsd*
+	# DFF may carry DST-compressed DSD streams, not only raw DSD.
+	--enable-decoder=dst
 
-  --disable-demuxers
-  --enable-demuxer=aac
-  --enable-demuxer=ac3
-  --enable-demuxer=aiff
-  --enable-demuxer=amr
-  --enable-demuxer=ape
-  --enable-demuxer=asf
-  --enable-demuxer=ass
-  --enable-demuxer=caf
-  --enable-demuxer=eac3
-  --enable-demuxer=flac
-  --enable-demuxer=iff
-  --enable-demuxer=loas
-  --enable-demuxer=matroska
-  --enable-demuxer=mov
-  --enable-demuxer=mp3
-  --enable-demuxer=mpeg*
-  --enable-demuxer=ogg
-  --enable-demuxer=srt
-  --enable-demuxer=vc1
-  --enable-demuxer=wav
-  --enable-demuxer=dsf
-  --enable-demuxer=dff
-  --enable-demuxer=aiff
-  --enable-demuxer=dts
+	--disable-demuxers
+	--enable-demuxer=aac
+	--enable-demuxer=ac3
+	--enable-demuxer=aiff
+	--enable-demuxer=amr
+	--enable-demuxer=ape
+	--enable-demuxer=asf
+	--enable-demuxer=caf
+	--enable-demuxer=dts
+	--enable-demuxer=dtshd
+	--enable-demuxer=eac3
+	--enable-demuxer=flac
+	# iff handles DSDIFF (.dff) containers as well
+	--enable-demuxer=iff
+	--enable-demuxer=loas
+	--enable-demuxer=matroska
+	--enable-demuxer=mov
+	--enable-demuxer=mp3
+	--enable-demuxer=ogg
+	--enable-demuxer=truehd
+	--enable-demuxer=tta
+	--enable-demuxer=wav
+	--enable-demuxer=wavpack
+	--enable-demuxer=dsf
 
-  # 禁用所有已知的视频解析器
-  --disable-parser=h264
-  --disable-parser=hevc
-  --disable-parser=mpeg4video
-  --disable-parser=mpeg2video
-  --disable-parser=vp8
-  --disable-parser=vp9
-  --disable-parser=av1
-  --disable-parser=vc1
+	# 仅保留音频解析器（白名单）
+	--disable-parsers
+	--enable-parser=aac,aac_latm,ac3,amr,cook,dca,dolby_e,flac,mpegaudio,opus,sbc,tak,vorbis
 
   --disable-filters
   --enable-filter=aformat

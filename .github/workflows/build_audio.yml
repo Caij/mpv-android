@@ -50,22 +50,27 @@ jobs:
       - name: Build armv7a
         run: |
           cd buildscripts
-          ./buildall.sh
+          ./buildall.sh mpv
 
-      - name: Build armv64
+      - name: Build arm64
         run: |
           cd buildscripts
-          ./buildall.sh --arch arm64
-
-      - name: Build x86
-        run: |
-          cd buildscripts
-          ./buildall.sh --arch x86
+          ./buildall.sh --arch arm64 mpv
 
       - name: Build x86
         run: |
           cd buildscripts
-          ./buildall.sh --arch x86_64
+          ./buildall.sh --arch x86 mpv
+
+      - name: Build x86_64
+        run: |
+          cd buildscripts
+          ./buildall.sh --arch x86_64 mpv
+
+      - name: Build JNI libs
+        run: |
+          cd buildscripts
+          DONT_BUILD_APK=1 ./buildall.sh -n mpv-android
 #
       - uses: actions/upload-artifact@v4
         with:

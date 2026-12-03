@@ -14,9 +14,6 @@ if [ ! -d mbedtls ]; then
 		tar -xj -C mbedtls --strip-components=1
 fi
 
-# dav1d
-[ ! -d dav1d ] && git clone https://github.com/videolan/dav1d
-
 # ffmpeg
 if [ ! -d ffmpeg ]; then
 	args=()
@@ -41,36 +38,8 @@ if [ ! -d harfbuzz ]; then
 		tar -xJ -C harfbuzz --strip-components=1
 fi
 
-# unibreak
-if [ ! -d unibreak ]; then
-	mkdir unibreak
-	$WGET https://github.com/adah1972/libunibreak/releases/download/libunibreak_${v_unibreak//./_}/libunibreak-${v_unibreak}.tar.gz -O - | \
-		tar -xz -C unibreak --strip-components=1
-fi
-
-# libxml2
-if [ ! -d libxml2 ]; then
-	mkdir libxml2
-	$WGET https://gitlab.gnome.org/GNOME/libxml2/-/archive/v${v_libxml2}/libxml2-v${v_libxml2}.tar.gz -O - | \
-		tar -xz -C libxml2 --strip-components=1
-fi
-
-# fontconfig
-if [ ! -d fontconfig ]; then
-	mkdir fontconfig
-	$WGET https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/${v_fontconfig}/fontconfig-${v_fontconfig}.tar.gz -O - | \
-		tar -xz -C fontconfig --strip-components=1
-fi
-
 # libass
 [ ! -d libass ] && git clone https://github.com/libass/libass
-
-# lua
-if [ ! -d lua ]; then
-	mkdir lua
-	$WGET https://www.lua.org/ftp/lua-$v_lua.tar.gz -O - | \
-		tar -xz -C lua --strip-components=1
-fi
 
 # libplacebo
 [ ! -d libplacebo ] && git clone --recursive https://github.com/haasn/libplacebo
