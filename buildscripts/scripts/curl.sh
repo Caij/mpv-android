@@ -18,7 +18,7 @@ cd $build
 
 ../configure \
 	--host=$ndk_triple --with-mbedtls="$prefix_dir" --without-libpsl \
-	--disable-shared --enable-static --disable-debug \
+	--disable-shared --enable-static --with-pic --disable-debug \
 	--disable-{manual,docs,ares,unix-sockets,tls-srp,doh} \
 	--disable-{rtsp,dict,telnet,tftp,pop3,imap,smb,smtp,gopher,mqtt,ntlm}
 
