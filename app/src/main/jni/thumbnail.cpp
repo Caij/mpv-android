@@ -1,4 +1,5 @@
 #include <stdlib.h>
+#include <string.h>
 #include <string>
 
 #include <jni.h>
@@ -14,7 +15,7 @@ extern "C" {
 #include "log.h"
 
 extern "C" {
-    jni_func(jobject, grabThumbnail, jint dimension);
+    jni_func(jobject, nativeGrabThumbnail, jlong handle, jint dimension);
 };
 
 static inline mpv_node make_node_str(const char *s)
@@ -25,8 +26,10 @@ static inline mpv_node make_node_str(const char *s)
     return r;
 }
 
-jni_func(jobject, grabThumbnail, jint dimension) {
-    CHECK_MPV_INIT();
+jni_func(jobject, nativeGrabThumbnail, jlong handle, jint dimension) {
+    ScopedMpvCall call(handle);
+    if (!call)
+        return NULL;
 
     mpv_node result{};
     {
@@ -38,7 +41,7 @@ jni_func(jobject, grabThumbnail, jint dimension) {
         c_array.values = c_args;
         c.format = MPV_FORMAT_NODE_ARRAY;
         c.u.list = &c_array;
-        if (mpv_command_node(g_mpv, &c, &result) < 0) {
+        if (mpv_command_node(call.mpv(), &c, &result) < 0) {
             ALOGE("screenshot-raw command failed");
             return NULL;
         }

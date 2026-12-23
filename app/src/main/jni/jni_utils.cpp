@@ -13,41 +13,60 @@ bool acquire_jni_env(JavaVM *vm, JNIEnv **env)
         return ret == JNI_OK;
 }
 
+static jclass find_global_class(JNIEnv *env, const char *name)
+{
+    jclass local = env->FindClass(name);
+    if (!local)
+        return NULL;
+    jclass global = reinterpret_cast<jclass>(env->NewGlobalRef(local));
+    env->DeleteLocalRef(local);
+    return global;
+}
+
 // Apparently it's considered slow to FindClass and GetMethodID every time we need them,
 // so let's have a nice cache here.
-
+// Caller must synchronize access (called under env_init_mutex in prepare_environment).
 void init_methods_cache(JNIEnv *env)
 {
     static bool methods_initialized = false;
     if (methods_initialized)
         return;
 
-    #define FIND_CLASS(name) reinterpret_cast<jclass>(env->NewGlobalRef(env->FindClass(name)))
-    java_Integer = FIND_CLASS("java/lang/Integer");
+    java_Integer = find_global_class(env, "java/lang/Integer");
     java_Integer_init = env->GetMethodID(java_Integer, "<init>", "(I)V");
-    java_Double = FIND_CLASS("java/lang/Double");
+    java_Double = find_global_class(env, "java/lang/Double");
     java_Double_init = env->GetMethodID(java_Double, "<init>", "(D)V");
-    java_Boolean = FIND_CLASS("java/lang/Boolean");
+    java_Double_valueOf = env->GetStaticMethodID(java_Double, "valueOf", "(D)Ljava/lang/Double;");
+    java_Boolean = find_global_class(env, "java/lang/Boolean");
     java_Boolean_init = env->GetMethodID(java_Boolean, "<init>", "(Z)V");
+    java_Boolean_valueOf = env->GetStaticMethodID(java_Boolean, "valueOf", "(Z)Ljava/lang/Boolean;");
+    java_Long = find_global_class(env, "java/lang/Long");
+    java_Long_valueOf = env->GetStaticMethodID(java_Long, "valueOf", "(J)Ljava/lang/Long;");
 
-    android_graphics_Bitmap = FIND_CLASS("android/graphics/Bitmap");
+    java_HashMap = find_global_class(env, "java/util/HashMap");
+    java_HashMap_init = env->GetMethodID(java_HashMap, "<init>", "()V");
+    java_HashMap_put = env->GetMethodID(java_HashMap, "put", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;");
+    java_ArrayList = find_global_class(env, "java/util/ArrayList");
+    java_ArrayList_init = env->GetMethodID(java_ArrayList, "<init>", "()V");
+    java_ArrayList_add = env->GetMethodID(java_ArrayList, "add", "(Ljava/lang/Object;)Z");
+
+    android_graphics_Bitmap = find_global_class(env, "android/graphics/Bitmap");
     // createBitmap(int[], int, int, android.graphics.Bitmap$Config)
     android_graphics_Bitmap_createBitmap = env->GetStaticMethodID(android_graphics_Bitmap, "createBitmap", "([IIILandroid/graphics/Bitmap$Config;)Landroid/graphics/Bitmap;");
-    android_graphics_Bitmap_Config = FIND_CLASS("android/graphics/Bitmap$Config");
+    android_graphics_Bitmap_Config = find_global_class(env, "android/graphics/Bitmap$Config");
     // static final android.graphics.Bitmap$Config ARGB_8888
     android_graphics_Bitmap_Config_ARGB_8888 = env->GetStaticFieldID(android_graphics_Bitmap_Config, "ARGB_8888", "Landroid/graphics/Bitmap$Config;");
 
-    mpv_MPVLib = FIND_CLASS("is/xyz/mpv/MPVLib");
-    mpv_MPVLib_eventProperty_S  = env->GetStaticMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;)V"); // eventProperty(String)
-    mpv_MPVLib_eventProperty_Sb = env->GetStaticMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;Z)V"); // eventProperty(String, boolean)
-    mpv_MPVLib_eventProperty_Sl = env->GetStaticMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;J)V"); // eventProperty(String, long)
-    mpv_MPVLib_eventProperty_Sd = env->GetStaticMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;D)V"); // eventProperty(String, double)
-    mpv_MPVLib_eventProperty_SS = env->GetStaticMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;Ljava/lang/String;)V"); // eventProperty(String, String)
-    mpv_MPVLib_eventProperty_SN = env->GetStaticMethodID(mpv_MPVLib, "eventNodeProperty", "(Ljava/lang/String;Ljava/lang/Object;)V"); // eventProperty(String, Object)
-    mpv_MPVLib_event = env->GetStaticMethodID(mpv_MPVLib, "event", "(I)V"); // event(int)
-    mpv_MPVLib_endEvent = env->GetStaticMethodID(mpv_MPVLib, "endEvent", "(II)V"); // endEvent(int,int)
-    mpv_MPVLib_logMessage_SiS = env->GetStaticMethodID(mpv_MPVLib, "logMessage", "(Ljava/lang/String;ILjava/lang/String;)V"); // logMessage(String, int, String)
-    #undef FIND_CLASS
+    mpv_MPVLib = find_global_class(env, "is/xyz/mpv/MPVLib");
+    mpv_MPVLib_eventProperty_S  = env->GetMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;)V");
+    mpv_MPVLib_eventProperty_Sb = env->GetMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;Z)V");
+    mpv_MPVLib_eventProperty_Sl = env->GetMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;J)V");
+    mpv_MPVLib_eventProperty_Sd = env->GetMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;D)V");
+    mpv_MPVLib_eventProperty_SS = env->GetMethodID(mpv_MPVLib, "eventProperty", "(Ljava/lang/String;Ljava/lang/String;)V");
+    mpv_MPVLib_eventProperty_SN = env->GetMethodID(mpv_MPVLib, "eventNodeProperty", "(Ljava/lang/String;Ljava/lang/Object;)V");
+    mpv_MPVLib_event = env->GetMethodID(mpv_MPVLib, "event", "(I)V");
+    mpv_MPVLib_endEvent = env->GetMethodID(mpv_MPVLib, "endEvent", "(II)V");
+    mpv_MPVLib_logMessage_SiS = env->GetMethodID(mpv_MPVLib, "logMessage", "(Ljava/lang/String;ILjava/lang/String;)V");
 
     methods_initialized = true;
 }

@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <mutex>
 
 #include <mpv/client.h>
 
@@ -7,32 +8,59 @@
 #include "globals.h"
 
 extern "C" {
-    jni_func(void, attachSurface, jobject surface_);
-    jni_func(void, detachSurface);
+    jni_func(void, nativeAttachSurface, jlong handle, jobject surface_);
+    jni_func(void, nativeDetachSurface, jlong handle);
 };
 
-static jobject surface;
+jni_func(void, nativeAttachSurface, jlong handle, jobject surface_) {
+    ScopedMpvCall call(handle);
+    if (!call)
+        return;
 
-jni_func(void, attachSurface, jobject surface_) {
-    CHECK_MPV_INIT();
+    jobject new_surface = surface_ ? env->NewGlobalRef(surface_) : nullptr;
+    if (!new_surface) {
+        ALOGE("invalid surface provided");
+        return;
+    }
 
-    surface = env->NewGlobalRef(surface_);
-    if (!surface)
-        die("invalid surface provided");
-    int64_t wid = reinterpret_cast<intptr_t>(surface);
-    int result = mpv_set_option(g_mpv, "wid", MPV_FORMAT_INT64, &wid);
-    if (result < 0)
-         ALOGE("mpv_set_option(wid) returned error %s", mpv_error_string(result));
+    MpvInstance *inst = call.instance();
+    jobject ref_to_delete = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(inst->surface_mutex);
+        int64_t wid = reinterpret_cast<intptr_t>(new_surface);
+        int result = mpv_set_option(call.mpv(), "wid", MPV_FORMAT_INT64, &wid);
+        if (result < 0) {
+            ALOGE("mpv_set_option(wid) returned error %s", mpv_error_string(result));
+            ref_to_delete = new_surface;
+        } else {
+            ref_to_delete = inst->surface;
+            inst->surface = new_surface;
+        }
+    }
+
+    if (ref_to_delete)
+        env->DeleteGlobalRef(ref_to_delete);
 }
 
-jni_func(void, detachSurface) {
-    CHECK_MPV_INIT();
+jni_func(void, nativeDetachSurface, jlong handle) {
+    ScopedMpvCall call(handle);
+    if (!call)
+        return;
 
-    int64_t wid = 0;
-    int result = mpv_set_option(g_mpv, "wid", MPV_FORMAT_INT64, &wid);
-    if (result < 0)
-         ALOGE("mpv_set_option(wid) returned error %s", mpv_error_string(result));
+    MpvInstance *inst = call.instance();
+    jobject old_surface = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(inst->surface_mutex);
+        int64_t wid = 0;
+        int result = mpv_set_option(call.mpv(), "wid", MPV_FORMAT_INT64, &wid);
+        if (result < 0) {
+            ALOGE("mpv_set_option(wid) returned error %s", mpv_error_string(result));
+        } else {
+            old_surface = inst->surface;
+            inst->surface = nullptr;
+        }
+    }
 
-    env->DeleteGlobalRef(surface);
-    surface = NULL;
+    if (old_surface)
+        env->DeleteGlobalRef(old_surface);
 }

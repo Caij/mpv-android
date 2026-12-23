@@ -12,8 +12,13 @@ void init_methods_cache(JNIEnv *env);
 #define UTIL_EXTERN extern
 #endif
 
-UTIL_EXTERN jclass java_Integer, java_Double, java_Boolean;
+UTIL_EXTERN jclass java_Integer, java_Double, java_Boolean, java_Long;
 UTIL_EXTERN jmethodID java_Integer_init, java_Double_init, java_Boolean_init;
+UTIL_EXTERN jmethodID java_Boolean_valueOf, java_Long_valueOf, java_Double_valueOf;
+
+UTIL_EXTERN jclass java_HashMap, java_ArrayList;
+UTIL_EXTERN jmethodID java_HashMap_init, java_HashMap_put;
+UTIL_EXTERN jmethodID java_ArrayList_init, java_ArrayList_add;
 
 UTIL_EXTERN jclass android_graphics_Bitmap, android_graphics_Bitmap_Config;
 UTIL_EXTERN jmethodID android_graphics_Bitmap_createBitmap;
@@ -25,8 +30,7 @@ UTIL_EXTERN jmethodID mpv_MPVLib_eventProperty_S,
 	mpv_MPVLib_eventProperty_Sl,
 	mpv_MPVLib_eventProperty_Sd,
 	mpv_MPVLib_eventProperty_SS,
-    mpv_MPVLib_eventProperty_SN,
+	mpv_MPVLib_eventProperty_SN,
 	mpv_MPVLib_event,
-    mpv_MPVLib_endEvent,
+	mpv_MPVLib_endEvent,
 	mpv_MPVLib_logMessage_SiS;
-
